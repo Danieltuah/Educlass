@@ -35,3 +35,11 @@
 #home .ec-teacher-editor button:disabled{opacity:.5;cursor:wait}
 #home .ec-teacher-editor .ec-edit-status{font-size:12px;line-height:1.6;margin-top:9px}
 #home .ec-team-quote .ec-note{white-space:pre-wrap}
+
+
+/* FIX: LMS menandakan semua anak #home dengan .ec-legacy-home ketika mula.
+   Profil 4 guru ialah komponen baharu dan mesti terus dipaparkan. */
+#home > #ecTeamIntro,
+#home > #ecTeamIntro.ec-legacy-home {
+  display: block !important;
+}
