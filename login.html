@@ -231,7 +231,31 @@ a {
       </button>
 
     </form>
+    <button class="secondary" type="button" onclick="showRecoveryRequest()">Lupa kata laluan?</button>
 
+  </div>
+
+  <div id="recoveryRequest" style="display:none">
+    <h2>Set Semula Kata Laluan</h2>
+    <p class="subtitle">Masukkan e-mel akaun guru atau murid. Kami akan menghantar pautan untuk menetapkan kata laluan baharu.</p>
+    <form id="recoveryRequestForm">
+      <label for="recoveryEmail">Alamat E-mel</label>
+      <input id="recoveryEmail" type="email" autocomplete="email" required placeholder="nama@contoh.com">
+      <button class="primary" id="recoverySendBtn" type="submit">Hantar Pautan Pemulihan</button>
+    </form>
+    <button class="secondary" type="button" onclick="showLogin()">Kembali ke Log Masuk</button>
+  </div>
+
+  <div id="newPasswordPanel" style="display:none">
+    <h2>Tetapkan Kata Laluan Baharu</h2>
+    <p class="subtitle">Pautan pemulihan telah dikenal pasti. Masukkan kata laluan baharu untuk akaun ini.</p>
+    <form id="newPasswordForm">
+      <label for="newPassword">Kata Laluan Baharu</label>
+      <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Minimum 8 aksara">
+      <label for="confirmNewPassword">Sahkan Kata Laluan Baharu</label>
+      <input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Taip semula kata laluan">
+      <button class="primary" id="changePasswordBtn" type="submit">Simpan Kata Laluan Baharu</button>
+    </form>
   </div>
 
   <div id="loggedIn">
@@ -279,6 +303,30 @@ const db = window.supabase.createClient(
 );
 
 let mode = "login";
+let recoveryMode = false;
+// Supabase JS mengesan pautan recovery dalam hash/token atau callback URL.
+const recoveryInUrl = /(?:[?#&]type=recovery(?:&|$))/.test(location.href);
+function setPanel(panel) {
+  for (const id of ["authForm", "loggedIn", "recoveryRequest", "newPasswordPanel"]) {
+    document.getElementById(id).style.display = id === panel ? "block" : "none";
+  }
+}
+function showRecoveryRequest() {
+  setPanel("recoveryRequest");
+  message.style.display = "none";
+  document.getElementById("recoveryEmail").value = document.getElementById("email").value;
+}
+function showLogin() {
+  recoveryMode = false;
+  setPanel("authForm");
+  changeMode("login");
+}
+function showNewPasswordPanel() {
+  recoveryMode = true;
+  setPanel("newPasswordPanel");
+  message.style.display = "none";
+}
+
 
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
@@ -392,7 +440,7 @@ const { data, error } = await db.auth.signUp({
   });
 
 async function showLoggedIn(user, autoRedirect = false) {
-  if (!user) return;
+  if (!user || recoveryMode || recoveryInUrl) return;
 
   document.getElementById("authForm").style.display = "none";
   document.getElementById("loggedIn").style.display = "block";
@@ -450,7 +498,62 @@ async function logout() {
   showMessage("Anda telah log keluar.");
 }
 
+// Pautan pemulihan mesti dihantar terus ke login.html, bukannya halaman utama.
+document.getElementById("recoveryRequestForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("recoverySendBtn");
+  button.disabled = true;
+  try {
+    // Elak akaun murid sedia ada mengganggu proses pemulihan akaun guru.
+    await db.auth.signOut();
+    const email = document.getElementById("recoveryEmail").value.trim();
+    const redirectTo = new URL("login.html", window.location.href).href.split(/[?#]/)[0];
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+    showMessage("Jika akaun didaftarkan, pautan pemulihan akan dihantar. Semak Inbox dan Spam. Buka pautan pada peranti yang sama.");
+  } catch (err) {
+    showMessage("Pautan gagal dihantar: " + err.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("newPasswordForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = document.getElementById("newPassword").value;
+  const confirmation = document.getElementById("confirmNewPassword").value;
+  if (password !== confirmation) {
+    showMessage("Kedua-dua kata laluan tidak sepadan.", true);
+    return;
+  }
+  const button = document.getElementById("changePasswordBtn");
+  button.disabled = true;
+  try {
+    const { data: sessionData } = await db.auth.getSession();
+    if (!sessionData.session) throw new Error("Pautan pemulihan telah tamat atau tidak sah. Hantar permintaan baharu.");
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+    await db.auth.signOut();
+    // Bersihkan token/kod daripada alamat laman selepas proses berjaya.
+    history.replaceState({}, document.title, "login.html");
+    showLogin();
+    showMessage("Kata laluan berjaya dikemas kini. Sila log masuk menggunakan kata laluan baharu.");
+  } catch (err) {
+    showMessage("Tidak berjaya: " + err.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") showNewPasswordPanel();
+});
+
 async function checkSession() {
+  if (recoveryInUrl) {
+    showNewPasswordPanel();
+    return;
+  }
   const { data, error } = await db.auth.getUser();
 
   if (!error && data.user) {
