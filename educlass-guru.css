@@ -1,0 +1,23 @@
+/* Profil 4 guru - lapisan visual tambahan, hanya dalam Dashboard Murid */
+#student .ec-team-intro{margin:30px 0 24px;background:#f8f6f1;color:#20252a;border:1px solid #e6ddcc;border-radius:22px;padding:clamp(20px,4vw,42px);box-shadow:0 14px 40px #0002;overflow:hidden}
+#student .ec-team-eyebrow{display:flex;align-items:center;gap:10px;color:#686b68;text-transform:uppercase;font:600 11px/1.5 Outfit,Arial,sans-serif;letter-spacing:3px}
+#student .ec-team-eyebrow::before{content:"";width:32px;height:2px;background:#c9a151}
+#student .ec-team-intro h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,5vw,58px);line-height:1.15;letter-spacing:-1.5px;margin:16px 0 16px;color:#17202a}
+#student .ec-team-intro h2 em{font-weight:400;font-style:italic;color:#8c693c}
+#student .ec-team-lede{font:400 clamp(13px,1.8vw,16px)/1.85 Outfit,Arial,sans-serif;color:#4b555c;max-width:760px;margin:0 0 28px}
+#student .ec-teachers-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:start}
+#student .ec-teacher-card{min-width:0;padding:13px 13px 20px;background:white;box-shadow:0 11px 26px #2926211d;border:1px solid #e8e5df;transform:rotate(var(--rot));transition:transform .2s ease,box-shadow .2s ease}
+#student .ec-teacher-card:hover{transform:translateY(-6px) rotate(0);box-shadow:0 15px 33px #29262133}
+#student .ec-photo{aspect-ratio:4/5;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(155deg,#dbd3bd,#d2dce1 65%,#b5bbb5)}
+#student .ec-photo::after{content:"";position:absolute;inset:9px;border:1px solid #ffffff8c;pointer-events:none}
+#student .ec-photo-icon{display:flex;flex-direction:column;align-items:center;gap:12px;color:#57606a;text-align:center}
+#student .ec-photo-icon svg{width:68px;height:68px;opacity:.7}
+#student .ec-photo-icon small{font:600 10px Outfit,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}
+#student .ec-teacher-card h3{font:500 clamp(12px,1.25vw,15px)/1.5 Georgia,serif;text-align:center;color:#24282c;margin:16px 0 5px;min-height:44px;overflow-wrap:anywhere}
+#student .ec-teacher-card .ec-card-label{text-align:center;color:#968057;text-transform:uppercase;letter-spacing:1.6px;font:700 9px Outfit,Arial,sans-serif;margin:0}
+#student .ec-team-quote{margin:34px auto 0;border-top:1px solid #ded8ce;padding:24px 0 0;max-width:760px;color:#292b2b}
+#student .ec-team-quote p{font:400 clamp(17px,2.4vw,26px)/1.5 Georgia,serif;margin:0 0 11px}
+#student .ec-team-quote .ec-note{font:400 13px/1.8 Outfit,Arial,sans-serif;color:#667078}
+#student .ec-team-next{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e1dacc;margin-top:20px;padding-top:15px;font:600 11px Outfit,Arial,sans-serif;color:#7d756b}
+@media(max-width:980px){#student .ec-teachers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}#student .ec-teacher-card h3{font-size:14px}}
+@media(max-width:540px){#student .ec-team-intro{padding:18px 14px}#student .ec-teachers-grid{gap:13px}#student .ec-teacher-card{padding:7px 7px 12px}#student .ec-teacher-card h3{font-size:11px;min-height:56px}#student .ec-teacher-card .ec-card-label{font-size:8px}#student .ec-photo-icon svg{width:42px;height:42px}#student .ec-photo-icon small{font-size:8px}}

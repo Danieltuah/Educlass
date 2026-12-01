@@ -6,6 +6,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=id=>$(id)?.value?.trim()??'';
 const teacher=()=>E.role==='teacher'||E.role==='admin';
+// Aktiviti khas hanya dipaparkan untuk Bab 3 Zaman Prasejarah dalam subjek Sejarah.
+const isPrasejarahChapter=()=>{
+ const subject=E.subjects.find(x=>x.id===E.subjectId);
+ const chapter=E.chapters.find(x=>x.id===E.chapterId);
+ if(!subject||!chapter||subject.archived||chapter.archived)return false;
+ const sn=String(subject.name||'').trim().toLowerCase();
+ const cn=String(chapter.title||'').trim().toLowerCase();
+ return /\bsejarah\b/.test(sn) && (/zaman\s+prasejarah/.test(cn)||(/bab\s*0?3\b/.test(cn)&&/prasejarah/.test(cn)));
+};
 const date=s=>s?new Date(s).toLocaleString('ms-MY',{dateStyle:'medium',timeStyle:'short'}):'Tiada tarikh akhir';
 const shortDate=s=>s?new Date(s).toLocaleDateString('ms-MY'):'—';
 const msg=(text,bad=false)=>{let target=$('ec-message');if(!target)return;target.textContent=text;target.classList.toggle('error',bad);target.hidden=false;};
@@ -40,7 +49,9 @@ function newNav(){
  const rename=(from,id,label)=>{const node=nav.querySelector(`[data-screen="${from}"]`);if(node){node.dataset.screen=id;node.textContent=label;}};
  rename('museum','ec-notes','📚 Nota Pembelajaran');rename('quiz','ec-assignments','📝 Latihan Guru');rename('upload','ec-submissions','📤 Penghantaran');
  for(const id of ['build','games','score']){let n=nav.querySelector(`[data-screen="${id}"]`);if(n)n.style.display='none';}
- let explorer=nav.querySelector('[data-screen="explore"]');if(explorer)explorer.textContent='⏳ Krono Quest (Sejarah)';
+ let explorer=nav.querySelector('[data-screen="explore"]');if(explorer)explorer.textContent='⏳ Krono Quest · Bab 3';
+ // Muzium Digital asal ialah nota interaktif Bab 3; menu lama 'museum' sudah dijadikan Nota Pembelajaran.
+ if(explorer){const museumLink=document.createElement('button');museumLink.className='nav';museumLink.dataset.screen='museum';museumLink.textContent='🏛️ Muzium Digital · Bab 3';museumLink.style.display='none';explorer.before(museumLink);museumLink.addEventListener('click',()=>navigate('museum'));}
  let before=nav.querySelector('[data-screen="ec-notes"]');if(before){const course=document.createElement('button');course.className='nav';course.dataset.screen='ec-courses';course.textContent='🗂️ Subjek & Bab';before.before(course);course.addEventListener('click',()=>navigate('ec-courses'));}
  for(const [id,html] of [['ec-courses',''],['ec-notes',''],['ec-assignments',''],['ec-submissions','']]){let sec=document.createElement('section');sec.id=id;sec.className='screen';sec.innerHTML=html;document.querySelector('.main').appendChild(sec);}
  let main=document.querySelector('.main');let toolbar=document.createElement('div');toolbar.className='ec-toolbar';toolbar.id='ec-toolbar';toolbar.innerHTML='<strong>🏫 Kelas</strong><select class="ec-select" id="ec-class-choice" aria-label="Pilih kelas"></select><span id="ec-current-label" class="ec-muted"></span><span id="ec-class-notification"></span>';main.insertBefore(toolbar,main.querySelector('#home'));
@@ -87,12 +98,14 @@ function emptyState(){const message=teacher()?'Cipta kelas dalam halaman Penguru
 function selectors(){return `<div class="ec-card ec-row"><label>Subjek<select class="ec-select" id="ec-subject-choice"><option value="">Pilih subjek</option>${options(E.subjects.filter(s=>!s.archived||teacher()),E.subjectId,s=>s.name+(s.archived?' (Arkib)':''))}</select></label><label>Bab / Topik<select class="ec-select" id="ec-chapter-choice"><option value="">Pilih bab</option>${options(E.chapters.filter(c=>!c.archived||teacher()),E.chapterId,c=>c.title+(c.archived?' (Arkib)':''))}</select></label></div>`;}
 function render(){
  const current=E.subjects.find(x=>x.id===E.subjectId),chapter=E.chapters.find(x=>x.id===E.chapterId);
- const isHistory=!!current&&/sejarah/i.test(current.name);
- document.querySelectorAll('.nav[data-screen="explore"]').forEach(x=>x.style.display=isHistory?'':'none');
+ const showSpecial=isPrasejarahChapter();
+ document.querySelectorAll('.nav[data-screen="explore"],.nav[data-screen="museum"]').forEach(x=>x.style.display=showSpecial?'':'none');
+ // Jika pengguna menukar bab ketika berada dalam nota interaktif / permainan, kembali ke nota bab baharu.
+ if(!showSpecial && ['explore','museum'].includes(document.querySelector('.screen.active')?.id))navigate('ec-notes');
  $('ec-home').innerHTML=wrap('Selamat kembali ke EduClass','Urus kelas, subjek, bab, nota dan latihan dalam satu ruang pembelajaran.',
- `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek aktif</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab bagi subjek dipilih</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan diterbitkan dalam bab</div></div><div class="ec-card"><h2>📚 Mulakan pembelajaran</h2><p class="ec-muted">${teacher()?'Urus subjek dan bab melalui menu Subjek & Bab.':'Pilih subjek dan bab terus melalui Nota Pembelajaran.'} Nota serta latihan dipaparkan mengikut kelas yang dipilih. ${isHistory?'Krono Quest masih tersedia sebagai aktiviti Sejarah.':''}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Urus Subjek & Bab':'Buka Nota Pembelajaran'} →</button></div>`);
+ `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek aktif</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab bagi subjek dipilih</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan diterbitkan dalam bab</div></div><div class="ec-card"><h2>📚 Mulakan pembelajaran</h2><p class="ec-muted">${teacher()?'Urus subjek dan bab melalui menu Subjek & Bab.':'Pilih subjek dan bab terus melalui Nota Pembelajaran.'} Nota serta latihan dipaparkan mengikut kelas yang dipilih. ${showSpecial?'Bab ini turut menyediakan Muzium Digital interaktif dan Krono Quest.':''}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Urus Subjek & Bab':'Buka Nota Pembelajaran'} →</button></div>`);
  $('ec-courses').innerHTML=wrap('Subjek & Bab','Pilih mata pelajaran dan urus kandungan setiap topik.',selectors()+renderCourses());
- $('ec-notes').innerHTML=wrap('Nota Pembelajaran','Bahan yang diterbitkan oleh guru untuk kelas dan bab ini.',selectors()+renderNotes());
+ $('ec-notes').innerHTML=wrap('Nota Pembelajaran','Bahan yang diterbitkan oleh guru untuk kelas dan bab ini.',selectors()+(showSpecial?'<div class="ec-card"><h2>🏛️ Penerokaan Interaktif: Zaman Prasejarah</h2><p>Teroka empat zaman prasejarah melalui Muzium Digital, kemudian gunakan pengetahuan untuk menyelesaikan Krono Quest (20 cabaran Bab 3).</p><div class="ec-actions"><button class="ec-btn" data-ec-action="go" data-to="museum">Buka Muzium Digital →</button><button class="ec-btn secondary" data-ec-action="go" data-to="explore">Main Krono Quest →</button></div></div>':'')+renderNotes());
  $('ec-assignments').innerHTML=wrap('Latihan Guru','Baca arahan latihan dan bahan guru di sini. Penghantaran jawapan dibuat pada menu Penghantaran.',selectors()+renderAssignments());
  $('ec-submissions').innerHTML=wrap('Penghantaran & Penilaian','Hantar latihan, semak status, markah, komen dan PDF semakan guru.',selectors()+renderSubmissions());
  renderDash();
@@ -271,7 +284,12 @@ async function handleSubmit(form){try{
  }
  }catch(e){console.error(e);msg('Gagal menyimpan: '+e.message,true)}finally{const b=form.querySelector('[type="submit"]');if(b)b.disabled=false;}
 }
-function onNavigate(){const original=navigate;navigate=function(id){original(id);if(id==='teacher'&&teacher()){renderDash();}if(id==='student'&&!teacher()){renderDash();}};}
+function onNavigate(){const original=navigate;navigate=function(id){
+ if(E.ready && (id==='museum'||id==='explore') && !isPrasejarahChapter()){
+   original('ec-notes');msg('Muzium Digital dan Krono Quest hanya untuk Sejarah — Bab 3: Zaman Prasejarah. Pilih bab tersebut dahulu.');return;
+ }
+ original(id);if(id==='teacher'&&teacher()){renderDash();}if(id==='student'&&!teacher()){renderDash();}
+};}
 window.addEventListener('load',()=>{onNavigate();init();
  window.addEventListener('focus',()=>{if(E.ready&&!teacher())refreshClassWide().then(renderDash).catch(console.warn)});
  setInterval(()=>{if(E.ready&&!teacher()&&document.visibilityState==='visible')refreshClassWide().then(renderDash).catch(console.warn)},60000);
