@@ -10,7 +10,7 @@ const defaults=[
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon='<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="23" r="11"/><path d="M12 57c0-13 8-21 20-21s20 8 20 21"/><circle cx="32" cy="32" r="29" stroke-dasharray="2 5"/></svg>';
-let sb=null, user=null, isTeacher=false, classId='', rows=[], loadedClass='', initialized=false, busy=false;
+let sb=null, user=null, isTeacher=false, classId='', rows=[], loadedClass='', initialized=false, initializing=false, busy=false;
 function status(s,bad=false){const n=$('ecShowcaseStatus');if(n){n.textContent=s;n.style.color=bad?'#9b3030':'#325d48';}}
 function section(){
  let root=$('ecTeamIntro');if(root)return root;
@@ -58,8 +58,8 @@ async function load(){
  busy=true;
  try{
   const {data,error}=await sb.from('ec_teacher_showcase').select('*').eq('class_id',selected).order('slot');
-  if(error)throw error;classId=selected;rows=data||[];loadedClass=selected;render();
- }catch(e){classId=selected;loadedClass='';status('Profil guru: '+e.message,true);console.error(e);}
+  if(error)throw error;classId=selected;rows=data||[];loadedClass=selected;render();status('');
+ }catch(e){classId=selected;loadedClass='';render();status('Profil guru: '+e.message,true);console.error(e);}
  finally{busy=false;}
 }
 async function save(e){e.preventDefault();if(!isTeacher||!classId)return;
@@ -85,18 +85,39 @@ async function save(e){e.preventDefault();if(!isTeacher||!classId)return;
  finally{btn.disabled=false;}
 }
 async function init(){
- if(initialized)return;initialized=true;
+ // Papar 4 kad default tanpa menunggu autentikasi, RLS atau pilihan kelas.
  section();
- sb=typeof ecSB!=='undefined'?ecSB:null;
- if(!sb){status('Sambungan Supabase belum tersedia.',true);return;}
+ if(!initialized)render();
+ if(initialized||initializing)return;
+ // index.html memulakan ecSB pada window.load; skrip defer boleh berjalan lebih awal.
+ const candidate=typeof ecSB!=='undefined'?ecSB:null;
+ if(!candidate)return;
+ sb=candidate; initializing=true;
  try{
- const {data:{user:u},error}=await sb.auth.getUser();if(error)throw error;user=u;
- if(u){const {data:p,error:pe}=await sb.from('profiles').select('role').eq('id',u.id).maybeSingle();if(pe)throw pe;isTeacher=p?.role==='teacher'||p?.role==='admin';}
- const picker=$('ec-class-choice');if(picker)picker.addEventListener('change',()=>{loadedClass='';load()});
- // Modul kelas memulakan pilihan secara tidak segerak; pantau sehingga pilihan kelas wujud.
- let tries=0;const interval=setInterval(()=>{tries++;if($('ec-class-choice')?.value && $('ec-class-choice').value!==loadedClass)load();if(tries>=30)clearInterval(interval)},600);
- await load();
- }catch(e){status('Tidak dapat memuat profil: '+e.message,true);console.error(e);}
+  const {data:{user:u},error}=await sb.auth.getUser();if(error)throw error;user=u;
+  if(u){
+   const {data:p,error:pe}=await sb.from('profiles').select('role').eq('id',u.id).maybeSingle();
+   if(pe)throw pe;
+   isTeacher=p?.role==='teacher'||p?.role==='admin';
+  }
+  // Kemas kini UI peranan walaupun pilihan kelas masih belum tersedia.
+  render();
+  initialized=true;
+  // LMS mencipta #ec-class-choice dalam async init: jangan andaikan ia sudah wujud.
+  await load();
+ }catch(e){status('Tidak dapat memuat profil: '+e.message,true);console.error('EduClass profil guru:',e);initialized=false;}
+ finally{initializing=false;}
+}
+function watchClass(){
+ const picker=$('ec-class-choice');
+ if(!picker)return;
+ if(!picker.dataset.ecTeacherWatcher){
+  picker.addEventListener('change',()=>{loadedClass='';rows=[];classId='';render();load();});
+  picker.dataset.ecTeacherWatcher='1';
+ }
+ const selected=picker.value||'';
+ if(selected&&selected!==loadedClass&&!busy)load();
+ if(!selected&&classId){classId='';loadedClass='';rows=[];render();}
 }
 // Kekalkan komponen baharu pada Dashboard utama selepas LMS menandakan kandungan lama.
 // Observer hanya bertindak apabila perlu, supaya tidak mempengaruhi menu/latihan.
@@ -116,6 +137,8 @@ function keepOnHome(){
  if(root.hidden)root.hidden=false;
 }
 function boot(){
+ section();
+ render(); // Empat kad guru sentiasa kelihatan walaupun data belum siap.
  init();
  keepOnHome();
  const home=$('home');
@@ -125,7 +148,10 @@ function boot(){
  const root=$('ecTeamIntro');
  if(root)observer.observe(root,{attributes:true,attributeFilter:['class','style','hidden']});
  // Modul LMS boleh selesai dimuatkan selepas profil: semak sekali ketika window load.
- window.addEventListener('load',keepOnHome,{once:true});
+ window.addEventListener('load',()=>{keepOnHome();init();watchClass();},{once:true});
+ // Pemerhatian ringan semasa modul LMS dan auth melengkapkan init asinkron.
+ const timer=setInterval(()=>{init();watchClass();keepOnHome();if(initialized&&loadedClass)clearInterval(timer);},500);
+ setTimeout(()=>clearInterval(timer),90000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
