@@ -98,5 +98,34 @@ async function init(){
  await load();
  }catch(e){status('Tidak dapat memuat profil: '+e.message,true);console.error(e);}
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+// Kekalkan komponen baharu pada Dashboard utama selepas LMS menandakan kandungan lama.
+// Observer hanya bertindak apabila perlu, supaya tidak mempengaruhi menu/latihan.
+function keepOnHome(){
+ const home=$('home');
+ const root=$('ecTeamIntro');
+ if(!home||!root)return;
+ const cover=$('ec-home');
+ if(root.parentElement!==home){
+  if(cover&&cover.parentElement===home)cover.insertAdjacentElement('afterend',root);
+  else home.appendChild(root);
+ }
+ if(root.classList.contains('ec-legacy-home'))root.classList.remove('ec-legacy-home');
+ if(root.style.getPropertyValue('display')!=='block'||root.style.getPropertyPriority('display')!=='important'){
+  root.style.setProperty('display','block','important');
+ }
+ if(root.hidden)root.hidden=false;
+}
+function boot(){
+ init();
+ keepOnHome();
+ const home=$('home');
+ if(!home)return;
+ const observer=new MutationObserver(()=>keepOnHome());
+ observer.observe(home,{childList:true,attributes:true,subtree:false,attributeFilter:['class','style','hidden']});
+ const root=$('ecTeamIntro');
+ if(root)observer.observe(root,{attributes:true,attributeFilter:['class','style','hidden']});
+ // Modul LMS boleh selesai dimuatkan selepas profil: semak sekali ketika window load.
+ window.addEventListener('load',keepOnHome,{once:true});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
