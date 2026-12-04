@@ -6,6 +6,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=id=>$(id)?.value?.trim()??'';
 const teacher=()=>E.role==='teacher'||E.role==='admin';
+const BANNER_TITLE='[EDUCLASS_BAB_BANNER]';
+const bannerNote=()=>E.notes.find(n=>n.title===BANNER_TITLE&&n.file_path&&(teacher()||n.published));
+async function hydrateChapterBanners(){
+ const items=[...document.querySelectorAll('[data-ec-chapter-banner]')];
+ for(const img of items){const path=img.dataset.ecChapterBanner;if(!path)continue;try{const url=await signed(path);if(img.isConnected&&url){img.src=url;img.closest('.ec-chapter-cover')?.classList.add('has-image');}}catch(err){console.warn('Banner bab:',err);}}
+}
+
 // Aktiviti khas hanya dipaparkan untuk Bab 3 Zaman Prasejarah dalam subjek Sejarah.
 const isPrasejarahChapter=()=>{
  const subject=E.subjects.find(x=>x.id===E.subjectId);
@@ -18,7 +25,7 @@ const isPrasejarahChapter=()=>{
 const date=s=>s?new Date(s).toLocaleString('ms-MY',{dateStyle:'medium',timeStyle:'short'}):'Tiada tarikh akhir';
 const shortDate=s=>s?new Date(s).toLocaleDateString('ms-MY'):'—';
 const msg=(text,bad=false)=>{let target=$('ec-message');if(!target)return;target.textContent=text;target.classList.toggle('error',bad);target.hidden=false;};
-function wrap(title,subtitle,body){return `<div class="ec-shell"><header class="ec-hero"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></header>${body}</div>`;}
+function wrap(title,subtitle,body){return `<div class="ec-shell"><header class="ec-hero"><h1>${esc(title)}</h1>${subtitle?`<p>${esc(subtitle)}</p>`:''}</header>${body}</div>`;}
 function empty(message){return `<div class="ec-empty">${esc(message)}</div>`;}
 function options(list,chosen,show){return list.map(x=>`<option value="${esc(x.id)}" ${x.id===chosen?'selected':''}>${esc(show(x))}</option>`).join('');}
 function bindButton(target,action,args=''){return `<button class="ec-btn secondary" type="button" data-ec-action="${action}" ${args}>`+esc(target)+'</button>';}
@@ -71,6 +78,8 @@ function newNav(){
    panel.append(summary);board.parentNode.insertBefore(panel,board);panel.appendChild(board);
  }
  const museum=$('museum');if(museum)museum.remove();
+ // Kosmetik: sembunyikan arahan demo yang bukan lagi relevan untuk LMS sebenar.
+ document.querySelectorAll('.ec-legacy-home').forEach(n=>n.setAttribute('aria-hidden','true'));
  const css=document.createElement('style');css.textContent=`
   .ec-krono-details{margin:20px 0;background:#172c3e;border:1px solid #b89761;border-radius:14px;padding:16px;color:#f7efdf}
   .ec-krono-details>summary{cursor:pointer;font-weight:750;padding:8px;list-style:disclosure-closed}
@@ -98,7 +107,7 @@ async function init(){
 }
 async function refresh(){try{
  $('ec-class-choice').innerHTML=options(E.classes,E.classId,c=>`${c.name} · Tingkatan ${c.form_level||'—'}`)||'<option value="">Tiada kelas</option>';
- $('ec-current-label').textContent=teacher()?'Mod guru — urus kandungan & semak penghantaran':'Mod murid — bahan & latihan kelas';
+ $('ec-current-label').textContent=teacher()?'Ruang guru':'Ruang murid';
  const courseLink=document.querySelector('#nav [data-screen="ec-courses"]'); if(courseLink)courseLink.style.display=teacher()?'':'none';
  if(!E.classId){emptyState();return;}
  E.subjects=await read('ec_subjects',[['class_id',E.classId]]);
@@ -123,13 +132,14 @@ function render(){
  }
  // Bila bab bertukar, tutup Krono dan pulangkan murid ke nota untuk bab semasa.
  if(!showSpecial && ['explore','museum'].includes(document.querySelector('.screen.active')?.id))navigate('ec-notes');
- $('ec-home').innerHTML=wrap('Selamat kembali ke EduClass','Urus kelas, subjek, bab, nota dan latihan dalam satu ruang pembelajaran.',
- `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek aktif</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab bagi subjek dipilih</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan diterbitkan dalam bab</div></div><div class="ec-card"><h2>📚 Mulakan pembelajaran</h2><p class="ec-muted">${teacher()?'Urus subjek dan bab melalui menu Subjek & Bab.':'Pilih subjek dan bab terus melalui Nota Pembelajaran.'} Nota serta latihan dipaparkan mengikut kelas yang dipilih. ${showSpecial?'Bab ini turut menyediakan permainan Krono Quest.':''}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Urus Subjek & Bab':'Buka Nota Pembelajaran'} →</button></div>`);
- $('ec-courses').innerHTML=wrap('Subjek & Bab','Pilih mata pelajaran dan urus kandungan setiap topik.',selectors()+renderCourses());
- $('ec-notes').innerHTML=wrap('Nota Pembelajaran','Bahan yang diterbitkan oleh guru untuk kelas dan bab ini.',selectors()+renderNotes());
- $('ec-assignments').innerHTML=wrap('Latihan Guru','Baca arahan latihan dan bahan guru di sini. Penghantaran jawapan dibuat pada menu Penghantaran.',selectors()+renderAssignments());
- $('ec-submissions').innerHTML=wrap('Penghantaran & Penilaian','Hantar latihan, semak status, markah, komen dan PDF semakan guru.',selectors()+renderSubmissions());
+ $('ec-home').innerHTML=wrap('Selamat kembali','Pilih kelas dan teruskan pembelajaran.',
+ `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan</div></div><div class="ec-card ec-start-card"><h2>Ruang pembelajaran</h2><p class="ec-muted">${teacher()?'Urus kandungan kelas.':'Baca nota, jawab kuiz dan semak penilaian.'}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Subjek & Bab':'Buka Nota'} →</button></div>`);
+ $('ec-courses').innerHTML=wrap('Subjek & Bab','',selectors()+renderCourses());
+ $('ec-notes').innerHTML=wrap('Nota Pembelajaran','',selectors()+renderNotes());
+ $('ec-assignments').innerHTML=wrap('Latihan','',selectors()+renderAssignments());
+ $('ec-submissions').innerHTML=wrap('Penghantaran','Hantar kerja dan semak penilaian guru.',selectors()+renderSubmissions());
  renderDash();
+ hydrateChapterBanners();
 }
 function renderCourses(){let html=`<div class="ec-card"><h2>📚 Mata pelajaran kelas ini</h2>`;
  if(!E.subjects.length)html+=empty('Belum ada subjek. Guru boleh mencipta subjek pertama.');
@@ -144,10 +154,14 @@ function renderCourses(){let html=`<div class="ec-card"><h2>📚 Mata pelajaran 
  }
  return html;
 }
-function renderNotes(){if(!E.chapterId)return empty('Pilih subjek dan bab melalui pilihan di atas.');let html='';
- if(!E.notes.length)html+=empty('Belum ada nota bagi bab ini.');
- for(const n of E.notes){html+=`<article class="ec-card"><h2>${esc(n.title)}</h2>${teacher()?`<span class="ec-pill ${n.published?'green':'red'}">${n.published?'Diterbitkan':'Disembunyikan'}</span>`:''}<p class="ec-note-text">${esc(n.content)}</p>${validateLink(n.resource_url)?`<p><a class="ec-link" href="${esc(validateLink(n.resource_url))}" target="_blank" rel="noopener noreferrer">🔗 Buka bahan rujukan</a></p>`:''}${fileButton(n.file_path)}${teacher()?`<div class="ec-actions">${bindButton('Edit nota','edit-note',`data-id="${n.id}"`)}${bindButton(n.published?'Sembunyikan':'Terbitkan','publish-note',`data-id="${n.id}" data-flag="${n.published?'0':'1'}"`)}<button class="ec-btn danger" data-ec-action="delete-note" data-id="${n.id}">Padam</button></div>`:''}</article>`;}
- if(teacher())html+=`<form id="ec-note-form" class="ec-card"><h2 id="ec-note-form-title">➕ Tambah Nota</h2><label>Tajuk nota<input class="ec-input" name="note_title" maxlength="150" required></label><label>Kandungan nota<textarea class="ec-area" name="note_content" rows="7" placeholder="Tulis nota, penerangan dan contoh di sini"></textarea></label><label>Pautan rujukan (pilihan)<input class="ec-input" name="note_url" type="url" placeholder="https://..."></label><label>Lampiran PDF/imej/Word (pilihan, maksimum 10 MB)<input class="ec-input" id="ec-note-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"></label><button class="ec-btn" type="submit">Simpan Nota</button><button class="ec-btn secondary" data-ec-action="cancel-note" type="button">Kosongkan</button></form>`;
+function renderNotes(){if(!E.chapterId)return empty('Pilih subjek dan bab.');let html='';
+ const chapter=E.chapters.find(c=>c.id===E.chapterId),banner=bannerNote();
+ html+=`<div class="ec-chapter-cover"><div class="ec-chapter-cover-image">${banner?`<img data-ec-chapter-banner="${esc(banner.file_path)}" alt="Gambar bagi ${esc(chapter?.title||'bab ini')}" loading="lazy">`:''}</div><div class="ec-chapter-cover-content"><span class="ec-cover-eyebrow">${esc(E.subjects.find(s=>s.id===E.subjectId)?.name||'NOTA')}</span><h2>${esc(chapter?.title||'Bab')}</h2></div></div>`;
+ if(teacher())html+=`<form id="ec-chapter-banner-form" class="ec-card ec-banner-editor"><h3>Gambar bab</h3><p class="ec-muted">Muat naik JPG, PNG atau WebP. Gambar akan menjadi banner untuk semua murid.</p><label>Pilih gambar<input class="ec-input" id="ec-banner-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="ec-actions"><button type="submit" class="ec-btn">${banner?'Tukar gambar':'Tambah gambar bab'}</button>${banner?bindButton('Buang banner','delete-note',`data-id="${banner.id}"`):''}</div></form>`;
+ const visible=E.notes.filter(n=>n.title!==BANNER_TITLE&&(teacher()||n.published));
+ if(!visible.length)html+=empty('Belum ada nota untuk bab ini.');
+ for(const n of visible){html+=`<article class="ec-card ec-content-note"><div class="ec-card-heading"><h2>${esc(n.title)}</h2>${teacher()?`<span class="ec-pill ${n.published?'green':'red'}">${n.published?'Aktif':'Draf'}</span>`:''}</div><p class="ec-note-text">${esc(n.content)}</p>${validateLink(n.resource_url)?`<p><a class="ec-link" href="${esc(validateLink(n.resource_url))}" target="_blank" rel="noopener noreferrer">Buka rujukan</a></p>`:''}${fileButton(n.file_path)}${teacher()?`<div class="ec-actions">${bindButton('Edit','edit-note',`data-id="${n.id}"`)}${bindButton(n.published?'Sembunyikan':'Terbitkan','publish-note',`data-id="${n.id}" data-flag="${n.published?'0':'1'}"`)}<button class="ec-btn danger" data-ec-action="delete-note" data-id="${n.id}">Padam</button></div>`:''}</article>`;}
+ if(teacher())html+=`<details class="ec-form-details" ${!visible.length?'open':''}><summary>+ Tambah atau kemas kini nota</summary><form id="ec-note-form" class="ec-card"><h2 id="ec-note-form-title">Tambah Nota</h2><label>Tajuk nota<input class="ec-input" name="note_title" maxlength="150" required></label><label>Kandungan nota<textarea class="ec-area" name="note_content" rows="7" placeholder="Tulis nota atau penerangan di sini"></textarea></label><label>Pautan rujukan (pilihan)<input class="ec-input" name="note_url" type="url" placeholder="https://..."></label><label>Lampiran PDF, gambar atau Word (maksimum 10 MB)<input class="ec-input" id="ec-note-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"></label><div class="ec-actions"><button class="ec-btn" type="submit">Simpan Nota</button><button class="ec-btn secondary" data-ec-action="cancel-note" type="button">Kosongkan</button></div></form></details>`;
  return html;
 }
 function status(a,sub){if(sub)return sub.grade!=null?'Dinilai':'Sudah hantar';return a.due_at&&Date.now()>new Date(a.due_at).getTime()?'Lewat / belum hantar':'Belum hantar';}
@@ -164,11 +178,11 @@ function renderAssignments(){if(!E.chapterId)return empty('Pilih subjek dan bab 
 }
 function submissionForm(a,s){return `<form class="ec-submit-form" data-assignment="${a.id}"><label>Jawapan / penerangan<textarea class="ec-area" name="answer" placeholder="Tulis jawapan atau refleksi di sini">${esc(s?.answer||'')}</textarea></label><label>Lampirkan hasil kerja (pilihan, maksimum 10 MB)<input class="ec-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"></label>${s?.file_path?`<p class="ec-muted">Lampiran terdahulu: ${fileButton(s.file_path)}</p>`:''}<button class="ec-btn" type="submit">${s?'Hantar Semula':'Hantar Latihan'}</button></form>`;}
 function renderSubmissions(){let html='';
- if(teacher()){html+=`<div class="ec-card"><h2>📊 Status penghantaran murid</h2><label>Pilih latihan<select id="ec-report-choice" class="ec-select"><option value="">Pilih latihan</option>${options(E.assignments,'',a=>a.title)}</select></label><div id="ec-report-detail">${empty('Pilih latihan untuk melihat siapa yang sudah hantar dan belum hantar.')}</div></div>`;}
+ if(teacher()){html+=`<div class="ec-card ec-report-selector"><h2>Semakan penghantaran</h2><label>Latihan<select id="ec-report-choice" class="ec-select"><option value="">Pilih latihan</option>${options(E.assignments,'',a=>a.title)}</select></label><div id="ec-report-detail">${empty('Pilih latihan untuk menyemak penghantaran, markah dan komen.')}</div></div>`;}
  else{
- if(!E.assignments.length)html+=empty('Belum ada latihan bagi bab ini.');
- for(const a of E.assignments){const s=E.submissions.find(x=>x.assignment_id===a.id&&x.student_id===E.user.id);
- html+=`<div class="ec-card" id="ec-submission-${a.id}"><h2>📤 ${esc(a.title)}</h2><span class="ec-pill ${s?'green':'red'}">${esc(status(a,s))}</span><p class="ec-muted">Tarikh akhir: ${esc(date(a.due_at))}</p><p class="ec-note-text">${esc(a.instructions)}</p>${s?`<p class="ec-muted">Dihantar: ${esc(date(s.submitted_at))}</p><p><strong>Markah:</strong> ${s.grade==null?'Belum dinilai':esc(s.grade)+'/100'}</p><p><strong>Maklum balas guru:</strong> ${esc(s.feedback||'Belum tersedia')}</p>${s.feedback_file_path?`<p><strong>Fail jawapan yang disemak oleh guru:</strong> ${bindButton('📄 Buka PDF Semakan','file',`data-path="${esc(s.feedback_file_path)}"`)}</p>`:''}`:''}${submissionForm(a,s)}</div>`;
+ if(!E.assignments.length)html+=empty('Belum ada latihan untuk bab ini.');
+ for(const a of E.assignments){const s=E.submissions.find(x=>x.assignment_id===a.id&&x.student_id===E.user.id),graded=s?.grade!=null;
+ html+=`<article class="ec-card ec-submission-card" id="ec-submission-${a.id}"><div class="ec-card-heading"><div><h2>${esc(a.title)}</h2><p class="ec-muted">Tarikh akhir: ${esc(date(a.due_at))}</p></div><span class="ec-pill ${s?'green':'red'}">${esc(status(a,s))}</span></div><p class="ec-note-text">${esc(a.instructions)}</p><div class="ec-submission-review"><div class="ec-review-score"><span>Markah</span><strong>${graded?esc(s.grade)+'/100':s?'Belum dinilai':'—'}</strong></div><div class="ec-review-comment"><strong>Komen guru</strong><p>${esc(s?.feedback||'Belum ada komen.')}</p>${s?.feedback_file_path?`<div>${bindButton('Lihat PDF semakan','file',`data-path="${esc(s.feedback_file_path)}"`)}</div>`:''}</div></div>${s?`<p class="ec-muted ec-submitted-date">Dihantar: ${esc(date(s.submitted_at))} ${s.file_path?` · ${fileButton(s.file_path)}`:''}</p>`:''}<details class="ec-form-details ec-submission-details" ${!s?'open':''}><summary>${s?'Hantar semula / kemas kini jawapan':'Hantar jawapan'}</summary>${submissionForm(a,s)}</details></article>`;
  }
  }
  return html;
@@ -213,12 +227,12 @@ function renderDash(){
  const pending=E.allAssignments.filter(a=>a.published&&!E.allSubmissions.some(s=>s.assignment_id===a.id&&s.student_id===E.user.id));
  const unread=pending.filter(a=>!E.allReads.some(r=>r.assignment_id===a.id));
  bell.innerHTML=unread.length?`<span class="ec-alert-count">🔔 ${unread.length} latihan baharu</span>`:'<span class="ec-muted">Tiada latihan baharu</span>';
- $('ec-student-overview').innerHTML=`<div class="ec-card"><h2>🔔 Latihan & Notifikasi</h2>${unread.length?unread.map(a=>`<div class="ec-info"><strong>Latihan baharu: ${esc(a.title)}</strong><br>${esc(assignmentContext(a))}<br>Tarikh akhir: ${esc(date(a.due_at))}<br>${bindButton('Buka latihan','open-assignment',`data-id="${a.id}"`)}</div>`).join(''):'<p class="ec-muted">Tiada pemberitahuan baharu untuk bab yang dipilih.</p>'}<p class="ec-muted">Notifikasi muncul dalam aplikasi apabila guru menerbitkan latihan. Ia bukan notifikasi SMS atau WhatsApp.</p></div>`;
+ $('ec-student-overview').innerHTML=`<div class="ec-card"><h2>Latihan baharu</h2>${unread.length?unread.map(a=>`<div class="ec-info"><strong>Latihan baharu: ${esc(a.title)}</strong><br>${esc(assignmentContext(a))}<br>Tarikh akhir: ${esc(date(a.due_at))}<br>${bindButton('Buka latihan','open-assignment',`data-id="${a.id}"`)}</div>`).join(''):'<p class="ec-muted">Tiada pemberitahuan baharu untuk bab yang dipilih.</p>'}</div>`;
  }else{
  bell.innerHTML='<span class="ec-muted">Akses guru</span>';
  const published=E.allAssignments.filter(a=>a.published);
  const rows=published.map(a=>{const count=E.allSubmissions.filter(s=>s.assignment_id===a.id).length;return `<tr><td>${esc(a.title)}<br><span class=\"ec-muted\">${esc(assignmentContext(a))}</span></td><td>${count} / ${E.roster.length}</td><td>${E.roster.length-count}</td><td>${bindButton('Semak','report',`data-id="${a.id}"`)}</td></tr>`}).join('');
- $('ec-teacher-overview').innerHTML=`<div class="ec-card"><h2>📋 Pemantauan penghantaran latihan</h2><div class="ec-overview"><div class="ec-stat"><strong>${E.roster.length}</strong>Murid dalam kelas</div><div class="ec-stat"><strong>${published.length}</strong>Latihan semua subjek</div></div><div class="ec-table-wrap"><table class="ec-table"><tr><th>Latihan</th><th>Sudah hantar</th><th>Belum hantar</th><th>Tindakan</th></tr>${rows||'<tr><td colspan="4">Belum ada latihan diterbitkan dalam bab ini.</td></tr>'}</table></div></div>`;
+ $('ec-teacher-overview').innerHTML=`<div class="ec-card"><h2>Status penghantaran</h2><div class="ec-overview"><div class="ec-stat"><strong>${E.roster.length}</strong>Murid dalam kelas</div><div class="ec-stat"><strong>${published.length}</strong>Latihan semua subjek</div></div><div class="ec-table-wrap"><table class="ec-table"><tr><th>Latihan</th><th>Sudah hantar</th><th>Belum hantar</th><th>Tindakan</th></tr>${rows||'<tr><td colspan="4">Belum ada latihan diterbitkan dalam bab ini.</td></tr>'}</table></div></div>`;
  }
 }
 async function showReport(id){const a=E.assignments.find(x=>x.id===id);if(!a||!teacher())return;
@@ -226,7 +240,7 @@ async function showReport(id){const a=E.assignments.find(x=>x.id===id);if(!a||!t
  const body=$('ec-report-detail');if(!body)return;
  let html=`<div class="ec-info">Latihan: ${esc(a.title)} · Tarikh akhir: ${esc(date(a.due_at))}</div><div class="ec-table-wrap"><table class="ec-table"><tr><th>Murid</th><th>Status</th><th>Jawapan / Lampiran</th><th>Penilaian</th></tr>`;
  for(const p of E.roster){const s=E.submissions.find(z=>z.assignment_id===id&&z.student_id===p.id);
- html+=`<tr><td>${esc(p.name)}</td><td><span class="ec-pill ${s?'green':'red'}">${esc(status(a,s))}</span>${s?'<br>'+esc(date(s.submitted_at)):''}</td><td>${s?`<p class="ec-note-text">${esc(s.answer)}</p>${fileButton(s.file_path)}`:'Belum menghantar'}</td><td>${s?`<form class="ec-grade-form" data-id="${s.id}"><label>Markah /100<input class="ec-input" type="number" min="0" max="100" step="0.5" name="grade" value="${s.grade??''}"></label><label>Maklum balas<textarea class="ec-area" name="feedback">${esc(s.feedback)}</textarea></label><label>PDF jawapan yang telah disemak (pilihan, maksimum 10 MB)<input class="ec-input" type="file" name="feedback_pdf" accept=".pdf,application/pdf"></label>${s.feedback_file_path?`<p>PDF semakan terdahulu: ${fileButton(s.feedback_file_path)}</p>`:''}<button class="ec-btn" type="submit">Simpan Penilaian</button></form>`:'—'}</td></tr>`;
+ html+=`<tr><td>${esc(p.name)}</td><td><span class="ec-pill ${s?'green':'red'}">${esc(status(a,s))}</span>${s?'<br>'+esc(date(s.submitted_at)):''}</td><td>${s?`<p class="ec-note-text">${esc(s.answer)}</p>${fileButton(s.file_path)}`:'Belum menghantar'}</td><td>${s?`<details class="ec-grade-details"><summary>${s.grade==null?'Beri markah':'Markah: '+esc(s.grade)+'/100 · Edit'}</summary><form class="ec-grade-form" data-id="${s.id}"><label>Markah /100<input class="ec-input" type="number" min="0" max="100" step="0.5" name="grade" value="${s.grade??''}"></label><label>Maklum balas<textarea class="ec-area" name="feedback">${esc(s.feedback)}</textarea></label><label>PDF jawapan yang telah disemak (pilihan, maksimum 10 MB)<input class="ec-input" type="file" name="feedback_pdf" accept=".pdf,application/pdf"></label>${s.feedback_file_path?`<p>PDF semakan terdahulu: ${fileButton(s.feedback_file_path)}</p>`:''}<button class="ec-btn" type="submit">Simpan Penilaian</button></form></details>`:'—'}</td></tr>`;
  }
  html+='</table></div>';
  body.innerHTML=html;
@@ -238,7 +252,7 @@ async function openAssignment(id){const a=E.assignments.find(x=>x.id===id);if(!a
  }
  renderDash();navigate('ec-submissions');const form=document.querySelector(`.ec-submit-form[data-assignment="${id}"]`);form?.scrollIntoView({behavior:'smooth',block:'center'});
 }
-function editNote(id){let n=E.notes.find(x=>x.id===id);if(!n)return;E.editingNote=id;navigate('ec-notes');let f=$('ec-note-form');f.elements.note_title.value=n.title;f.elements.note_content.value=n.content;f.elements.note_url.value=n.resource_url||'';$('ec-note-form-title').textContent='✏️ Edit Nota';f.scrollIntoView({behavior:'smooth',block:'center'});}
+function editNote(id){let n=E.notes.find(x=>x.id===id);if(!n)return;E.editingNote=id;navigate('ec-notes');let f=$('ec-note-form');f.closest('details').open=true;f.elements.note_title.value=n.title;f.elements.note_content.value=n.content;f.elements.note_url.value=n.resource_url||'';$('ec-note-form-title').textContent='✏️ Edit Nota';f.scrollIntoView({behavior:'smooth',block:'center'});}
 function editAssignment(id){let a=E.assignments.find(x=>x.id===id);if(!a)return;E.editingAssignment=id;navigate('ec-assignments');let f=$('ec-assignment-form');f.elements.assignment_title.value=a.title;f.elements.assignment_instructions.value=a.instructions;f.elements.assignment_url.value=a.resource_url||'';f.elements.assignment_due.value=a.due_at?new Date(new Date(a.due_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';f.elements.assignment_published.checked=a.published;$('ec-assignment-form-title').textContent='✏️ Edit Latihan';f.scrollIntoView({behavior:'smooth',block:'center'});}
 async function action(button){const op=button.dataset.ecAction,id=button.dataset.id,flag=button.dataset.flag==='1';
  try{button.disabled=true;
@@ -273,6 +287,13 @@ async function handleSubmit(form){try{
  if(!E.subjectId)throw Error('Pilih subjek dahulu.');
  const {error}=await E.db.from('ec_chapters').insert({subject_id:E.subjectId,title:form.elements.chapter_title.value.trim(),ordering:Number(form.elements.chapter_order.value)||0});if(error)throw error;
  E.chapterId='';await refresh();msg('Bab berjaya ditambah.');
+ }else if(form.id==='ec-chapter-banner-form'){
+ if(!teacher()||!E.chapterId)throw Error('Sila pilih bab.');
+ const input=$('ec-banner-file'),file=input?.files?.[0];if(!file)throw Error('Pilih gambar dahulu.');
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Hanya JPG, PNG atau WebP dibenarkan.');
+ const path=await fileUpload('ec-banner-file','notes');const existing=bannerNote();
+ const row={chapter_id:E.chapterId,title:BANNER_TITLE,content:'',file_path:path,published:true};if(existing)row.id=existing.id;
+ await upsert('ec_notes',row);await refresh();msg('Gambar bab berjaya dikemas kini.');
  }else if(form.id==='ec-note-form'){
  const file=await fileUpload('ec-note-file','notes');const row={chapter_id:E.chapterId,title:form.elements.note_title.value.trim(),content:form.elements.note_content.value.trim(),resource_url:validateLink(form.elements.note_url.value),...(file?{file_path:file}:{})};
  if(E.editingNote)row.id=E.editingNote;
@@ -317,7 +338,7 @@ window.addEventListener('load',()=>{onNavigate();init();
  setInterval(()=>{if(E.ready&&!teacher()&&document.visibilityState==='visible')refreshClassWide().then(renderDash).catch(console.warn)},60000);
 });
 document.addEventListener('click',e=>{const button=e.target.closest('[data-ec-action]');if(button)action(button)});
-document.addEventListener('submit',e=>{const form=e.target;if(form.matches('#ec-subject-form,#ec-chapter-form,#ec-note-form,#ec-assignment-form,.ec-submit-form,.ec-grade-form')){e.preventDefault();handleSubmit(form)}});
+document.addEventListener('submit',e=>{const form=e.target;if(form.matches('#ec-subject-form,#ec-chapter-form,#ec-chapter-banner-form,#ec-note-form,#ec-assignment-form,.ec-submit-form,.ec-grade-form')){e.preventDefault();handleSubmit(form)}});
 document.addEventListener('change',async e=>{
  try{if(e.target.id==='ec-subject-choice'){E.subjectId=e.target.value;E.chapterId='';await refresh()}
  if(e.target.id==='ec-chapter-choice'){E.chapterId=e.target.value;await refresh()}
