@@ -101,7 +101,7 @@ async function init(){
  const {data:{user},error}=await E.db.auth.getUser();if(error)throw error;E.user=user;
  newNav();
  if(!user){msg('Sila log masuk untuk mengurus nota, latihan dan penghantaran.');$('ec-home').innerHTML=wrap('EduClass','Pembelajaran pelbagai mata pelajaran',`<div class="ec-card"><p>Guru dan murid perlu log masuk untuk menggunakan ruang kelas.</p><a class="ec-btn" href="login.html">Log masuk</a></div>`);return;}
- const {data:profile,error:pErr}=await E.db.from('profiles').select('role,full_name').eq('id',user.id).single();if(pErr)throw pErr;E.role=profile.role;
+ const {data:profile,error:pErr}=await E.db.from('profiles').select('role,full_name').eq('id',user.id).single();if(pErr)throw pErr;E.role=profile.role;E.fullName=(profile.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'').trim();
  if(teacher())E.classes=await read('classes',[['teacher_id',user.id]],'name');
  else {const {data, error:clsErr}=await E.db.rpc('educlass_my_classes');if(clsErr)throw clsErr;E.classes=(Array.isArray(data)?data:[]).map(x=>({id:x.id||x.class_id,name:x.name||x.class_name,form_level:x.form_level})).filter(x=>x.id);}
  E.classId=E.classes[0]?.id||'';
@@ -138,7 +138,12 @@ function render(){
  // Bila bab bertukar, tutup Krono dan pulangkan murid ke nota untuk bab semasa.
  if(!showSpecial && ['explore','museum'].includes(document.querySelector('.screen.active')?.id))navigate('ec-notes');
  document.body.classList.toggle('ec-authenticated',Boolean(E.user));
- $('ec-home').innerHTML=wrap('Selamat datang ke EduClass','Teroka ilmu, jawab kuiz dan pantau pencapaian anda.',
+ const currentClass=E.classes.find(c=>String(c.id)===String(E.classId));
+ const classSummary=currentClass?`${currentClass.name}${currentClass.form_level?' · Tingkatan '+currentClass.form_level:''}`:'';
+ const friendlyName=(E.fullName||'').split(/\s+/).slice(0,3).join(' ');
+ const welcome=friendlyName?`Selamat datang, ${friendlyName}!`:'Selamat datang ke EduClass';
+ const welcomeDetail=classSummary?(teacher()?`Kelas yang sedang diurus: ${classSummary}`:`Kelas anda: ${classSummary}`):'Terokai nota, kuiz dan tugasan anda.';
+ $('ec-home').innerHTML=wrap(welcome,welcomeDetail,
  `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan</div></div><div class="ec-card ec-start-card"><h2>Ruang pembelajaran</h2><p class="ec-muted">${teacher()?'Urus kandungan kelas.':'Baca nota, jawab kuiz dan semak penilaian.'}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Subjek & Bab':'Buka Nota'} →</button></div>`);
  // Pindahkan statistik dan tindakan keluar daripada hero: empat guru terus selepas ucapan.
  let extras=$('ec-home-extras');

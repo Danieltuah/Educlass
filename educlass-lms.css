@@ -217,3 +217,58 @@ body.ec-authenticated:has(#home.active) #ec-user-banner{display:none!important}
 #home #ec-home-extras .ec-overview .ec-stat:nth-child(2){background:linear-gradient(130deg,#165769,#14656a)}
 #home #ec-home-extras .ec-overview .ec-stat:nth-child(3){background:linear-gradient(130deg,#303c83,#383769)}
 #home #ec-home-extras .ec-overview .ec-stat strong{color:#ffdb94}
+
+
+/* EDUCLASS 2026 — AURORA LIGHT: accessible bright futuristic theme, no backend changes. */
+:root{--dark:#183768;--dark2:#edf5ff;--gold:#ffce79;--cream:#fff;--muted:#60738c;--border:#cfdff2;--ec-surface:#fff;--ec-surface2:#f2f8ff;--ec-border:#dce9f8;--ec-gold:#ffc877;--ec-text:#172c4b;--ec-muted:#63758f;--ec-ink:#172c4b;--ec-ink-soft:#5f7695;--ec-royal:#4265f5;--ec-aqua:#31c9c4;--ec-mango:#ffd47d}
+html{color-scheme:light}
+body{background:radial-gradient(ellipse 50% 32% at 90% 0%,#dceaff 0%,transparent 82%),radial-gradient(ellipse 40% 42% at 0% 75%,#e4faf7 0%,transparent 70%),#f6f9fe!important;color:#172c4b!important;background-attachment:fixed}
+.sidebar{background:linear-gradient(176deg,#fff 0%,#f6faff 70%,#effaf9 100%)!important;border-right:1px solid #d9e7f6!important;box-shadow:8px 0 30px #2e579b0a!important}
+.sidebar .logo{color:#294bdd!important;font-family:Outfit,Arial,sans-serif!important;letter-spacing:-.035em}
+.sidebar .micro,.sidebar .nav-label{color:#768ba9!important}
+.sidebar .nav{color:#405875!important;border:1px solid transparent!important;border-radius:12px!important}
+.sidebar .nav:hover{background:#eaf2ff!important;color:#254bc4!important;border-color:#d5e5ff!important;transform:none!important}
+.sidebar .nav.active{background:linear-gradient(100deg,#e4eeff,#e8fbf9)!important;color:#214bd4!important;border:1px solid #bad2ff!important;box-shadow:inset 4px 0 #436aff!important}
+.main,.top,.top strong,.sectiontitle,.muted{color:#1d3558!important}
+.top{border-bottom:1px solid #dce8f5!important}
+.pill{background:#e7f9f6!important;color:#146e75!important;border-color:#b6e9e3!important}
+.hero,.ec-hero,#home #ec-home .ec-hero{background:radial-gradient(ellipse 65% 150% at 98% 112%,#b1f0e6 0%,transparent 65%),radial-gradient(ellipse 80% 120% at 5% -30%,#d3dcff 0%,transparent 60%),linear-gradient(120deg,#fff,#f0f7ff 80%)!important;border:1px solid #ccdef8!important;box-shadow:0 14px 38px #305db514!important;color:#1b3355!important}
+.hero h1,.ec-hero h1,#home #ec-home .ec-hero h1{color:#203c87!important;font-family:Outfit,Arial,sans-serif!important;font-weight:820!important;letter-spacing:-.04em}
+.hero p,.ec-hero p,#home #ec-home .ec-hero p{color:#526e8b!important}
+#home #ec-home .ec-hero:before{border-color:#7192fb44!important;box-shadow:0 0 0 43px #648afe0e,0 0 0 92px #2ccac40c!important}
+.ec-card,.panel,.tile,#ec-quizzes .eq-box{background:#fff!important;border:1px solid #dce8f7!important;color:#1d3351!important;box-shadow:0 8px 22px #305e9d0b!important}
+.ec-card h2,.ec-card h3,.tile h3,#ec-quizzes .eq-box h2,#ec-quizzes .eq-box h3{color:#21408e!important;font-family:Outfit,Arial,sans-serif!important}
+.ec-card p,.tile p,#ec-quizzes .eq-box p,.ec-muted,.ec-note-text{color:#536a85!important}
+.tile:hover{background:#f5f9ff!important;border-color:#a4c3fa!important}
+.ec-stat,#home #ec-home-extras .ec-overview .ec-stat,#home #ec-home-extras .ec-overview .ec-stat:nth-child(2),#home #ec-home-extras .ec-overview .ec-stat:nth-child(3){background:linear-gradient(125deg,#fff,#f1f7ff)!important;border:1px solid #d6e6fb!important;color:#41597a!important;box-shadow:0 9px 24px #2d6bc50a!important}
+.ec-stat strong,#home #ec-home-extras .ec-overview .ec-stat strong{color:#325bec!important}
+.ec-toolbar,#home #ec-toolbar{background:#fff!important;border:1px solid #dce9f8!important;box-shadow:0 8px 24px #2355a40c!important;color:#2b4363!important}
+.ec-input,.ec-select,.ec-area,#ec-quizzes input:not([type=radio]):not([type=checkbox]),#ec-quizzes textarea,#ec-quizzes select{background:#fff!important;color:#172e52!important;border:1px solid #bfd2e8!important}
+.ec-input::placeholder,.ec-area::placeholder{color:#8598b0!important}
+.ec-field label,.ec-form-details>summary,.ec-grade-details>summary{color:#31517d!important}
+.ec-btn,.btn,#ec-quizzes .eq-btn{background:linear-gradient(105deg,#4768f3,#4a83f6)!important;border-color:#4166ec!important;color:#fff!important;box-shadow:0 5px 14px #3c6bdf25!important}
+.ec-btn.secondary,.btn.ghost,#ec-quizzes .eq-btn.secondary{background:#edf4ff!important;color:#2b53b4!important;border:1px solid #c9dcff!important;box-shadow:none!important}
+.ec-btn.danger{background:#fff0f2!important;color:#b23050!important;border-color:#f0bac8!important}
+.ec-info{background:#e9fbf6!important;color:#17685e!important;border:1px solid #ade3d5!important}
+.ec-info.error{background:#fff0f3!important;color:#9b2545!important;border-color:#f3b6c6!important}
+.ec-empty{background:#f8fbff!important;color:#60748e!important;border-color:#bcd5f1!important}
+.ec-form-details,.ec-grade-details{background:#f7faff!important;border-color:#d6e4f7!important}
+.ec-review-score,.ec-review-comment{background:#f6faff!important;border-color:#d9e6f5!important}
+.ec-review-score span,.ec-review-comment p,.ec-review-comment>strong{color:#435b79!important}
+.ec-review-score strong{color:#315ce9!important}
+.ec-table-wrap{border-color:#dce8f6!important}
+.ec-table th{background:#edf5ff!important;color:#335587!important}
+.ec-table td{background:#fff!important;color:#385170!important;border-bottom-color:#e5eef9!important}
+.ec-pill{background:#eaf1ff!important;color:#2d52b5!important}
+.ec-pill.green{background:#e1faf0!important;color:#166d4c!important}
+.ec-pill.red{background:#fff0f2!important;color:#9f3250!important}
+.ec-banner-editor{background:#fff!important;color:#243c61!important}
+#ec-quizzes .eq-question{background:#f7faff!important;border-color:#dae8f9!important;color:#1d3859!important}
+#ec-quizzes .eq-option{color:#283f61!important}
+#home #ecTeamIntro{background:#fff!important;border:1px solid #d4e4f7!important;box-shadow:0 18px 45px #3258a016!important}
+/* Keep readable dark gradients only behind images and inside the historical game art. */
+.ec-chapter-cover{background:linear-gradient(120deg,#4473cf,#3aa5a7)!important;border-color:#d4e2f7!important}
+.ec-chapter-cover-content h2{color:#fff!important}
+.ec-cover-eyebrow{color:#f7ffff!important}
+.ec-chapter-cover-image:after{background:linear-gradient(0deg,#132849cc,transparent)!important}
+@media(max-width:700px){.sidebar{box-shadow:none!important}.ec-card,.panel,#ec-quizzes .eq-box{border-radius:16px!important}}
