@@ -157,3 +157,63 @@ body{background:radial-gradient(ellipse at 85% 0%,#1e3a5e 0%,transparent 50%),#0
 /* Avoid gratuitous animation and preserve responsive layouts. */
 @media(max-width:700px){.main{padding-top:17px}.sidebar .nav:hover{transform:none}.ec-card,#ec-quizzes .eq-box{padding:17px}.ec-chapter-cover{min-height:205px}.ec-hero{padding:20px}}
 @media(prefers-reduced-motion:reduce){.sidebar .nav,.tile{transition:none}.sidebar .nav:hover,.tile:hover{transform:none}}
+
+
+/* EduClass Dashboard 2026 — final layout + contemporary, readable design.
+   No backend/schema/quiz/submit behavior changes. */
+:root{--ec-future-cyan:#61e4e6;--ec-future-blue:#6192ff;--ec-future-violet:#a4a3ff;--ec-future-night:#09152d}
+body{background:radial-gradient(ellipse 65% 45% at 100% 0%,#1b426e8a,transparent 75%),radial-gradient(ellipse 50% 50% at 14% 86%,#283d755c,transparent 75%),#09152d;background-attachment:fixed}
+.sidebar{background:linear-gradient(166deg,#112954 0%,#101d3d 44%,#09152e 100%);border-right:1px solid #76dbe64c}
+.sidebar .nav.active{background:linear-gradient(95deg,#25568e,#13799273);box-shadow:inset 4px 0 #66fff0,0 8px 28px #0003;border-color:#5aebed9b}
+.sidebar .nav:hover{border-color:#70e8ee87;background:#50dfe91c}
+.main{max-width:1640px}
+.top{margin-bottom:14px}
+.ec-hero{background:radial-gradient(ellipse 64% 145% at 91% 120%,#19c8c54a,transparent 67%),radial-gradient(ellipse 80% 75% at 1% 0%,#4b73d966,transparent 68%),linear-gradient(116deg,#182e60,#11284d 70%,#123a59);border:1px solid #78ddeb75;box-shadow:0 12px 38px #020d235c}
+.ec-card,#ec-quizzes .eq-box{background:linear-gradient(160deg,#1b3156,#122644);border-color:#a4c9f742}
+.ec-btn.secondary{background:linear-gradient(120deg,#224876,#1b365c);border-color:#7bc6ef95}
+.ec-btn,.btn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.ec-btn:hover,.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+/* Already logged-in users have one welcome, not repeated login and welcome panels.
+   Logged-out users keep their login/register prompt. */
+body.ec-authenticated:has(#home.active) #ec-user-banner{display:none!important}
+/* Home order: welcome -> the real teacher profile component -> class chooser -> stats/action */
+#home{display:none}
+#home.active{display:flex;flex-direction:column;gap:14px;animation:appear .25s ease}
+#home.active > #ec-home{order:0}
+#home.active > #ecTeamIntro{order:1}
+#home.active > #ec-toolbar{order:2}
+#home.active > #ec-message{order:3}
+#home.active > .ec-legacy-home{order:6}
+#home #ec-home .ec-shell{margin:0;display:contents}
+#home #ec-home .ec-hero{margin:0;min-height:125px;padding:25px clamp(20px,3vw,36px);position:relative;overflow:hidden}
+#home #ec-home .ec-hero:before{content:'';position:absolute;inset:-100px -45px auto auto;width:350px;height:350px;border:1px solid #68dce95c;border-radius:50%;pointer-events:none;box-shadow:0 0 0 43px #53b3f90d,0 0 0 92px #44e1e509}
+#home #ec-home .ec-hero h1{font-size:clamp(27px,3vw,41px);line-height:1.13;letter-spacing:-.035em}
+#home #ec-home .ec-hero p{font-size:clamp(13px,1.3vw,16px);max-width:600px}
+#home #ecTeamIntro{margin:0!important;display:block;max-width:100%;border-radius:22px;border:1px solid #a7c5f4a3;box-shadow:0 20px 50px #010b2140;scroll-margin-top:15px}
+#home #ecTeamIntro .ec-team-eyebrow{letter-spacing:.16em}
+#home #ecTeamIntro .ec-teachers-grid{gap:clamp(10px,2vw,22px)}
+#home #ecTeamIntro .ec-teacher-card{transition:transform .16s ease,box-shadow .16s ease}
+#home #ecTeamIntro .ec-teacher-card:hover{transform:translateY(-3px) rotate(0deg)}
+#home #ec-toolbar{margin:0;min-height:74px;border-radius:17px;background:linear-gradient(110deg,#21385e,#163e5b);border:1px solid #84dfe35c;box-shadow:0 10px 25px #04122533}
+#home #ec-home .ec-overview{order:4}
+#home #ec-home .ec-overview .ec-stat{background:linear-gradient(130deg,#293e7d,#1a5270);box-shadow:0 9px 27px #05112e35}
+#home #ec-home .ec-overview .ec-stat:nth-child(2){background:linear-gradient(130deg,#165769,#14656a)}
+#home #ec-home .ec-overview .ec-stat:nth-child(3){background:linear-gradient(130deg,#303c83,#383769)}
+#home #ec-home .ec-overview .ec-stat strong{color:#ffdb94}
+/* Make summary readable, visually integrated beneath the top components. */
+#home #ec-home .ec-overview{margin-top:0}
+#home #ec-home .ec-start-card{margin-top:12px}
+/* Avoid redundant uppercase marketing labels while retaining navigation controls. */
+.top .pill{font-size:10px}
+@media(max-width:780px){#home #ec-home .ec-hero{padding:22px 18px}#home #ec-toolbar{align-items:stretch}#home #ecTeamIntro{border-radius:18px}}
+@media(max-width:600px){#home{gap:11px}#home #ec-home .ec-hero{min-height:112px}#home #ecTeamIntro .ec-teachers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#home #ecTeamIntro .ec-teacher-card,.ec-btn,.btn{transition:none}}
+
+/* Final exact ordering of dashboard children. */
+#home.active > #ec-home-extras{order:4;display:grid;gap:14px}
+#home #ec-home-extras .ec-overview{margin:0}
+#home #ec-home-extras .ec-start-card{margin:0}
+#home #ec-home-extras .ec-overview .ec-stat{background:linear-gradient(130deg,#293e7d,#1a5270);border:1px solid #6fbcf766}
+#home #ec-home-extras .ec-overview .ec-stat:nth-child(2){background:linear-gradient(130deg,#165769,#14656a)}
+#home #ec-home-extras .ec-overview .ec-stat:nth-child(3){background:linear-gradient(130deg,#303c83,#383769)}
+#home #ec-home-extras .ec-overview .ec-stat strong{color:#ffdb94}

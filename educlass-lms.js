@@ -63,7 +63,12 @@ function newNav(){
  for(const [id,html] of [['ec-courses',''],['ec-notes',''],['ec-assignments',''],['ec-submissions','']]){let sec=document.createElement('section');sec.id=id;sec.className='screen';sec.innerHTML=html;document.querySelector('.main').appendChild(sec);}
  let main=document.querySelector('.main');let toolbar=document.createElement('div');toolbar.className='ec-toolbar';toolbar.id='ec-toolbar';toolbar.innerHTML='<strong>🏫 Kelas</strong><select class="ec-select" id="ec-class-choice" aria-label="Pilih kelas"></select><span id="ec-current-label" class="ec-muted"></span><span id="ec-class-notification"></span>';main.insertBefore(toolbar,main.querySelector('#home'));
  let info=document.createElement('div');info.id='ec-message';info.className='ec-info';info.hidden=true;toolbar.after(info);
- let home=$('home');let childNodes=[...home.children];childNodes.forEach(c=>c.classList.add('ec-legacy-home'));let cover=document.createElement('div');cover.id='ec-home';home.prepend(cover);
+ let home=$('home');let childNodes=[...home.children];childNodes.filter(c=>c.id!=='ecTeamIntro').forEach(c=>c.classList.add('ec-legacy-home'));let cover=document.createElement('div');cover.id='ec-home';home.prepend(cover);
+ // Susunan Dashboard: ucapan -> guru -> kelas -> ringkasan. Toolbar dikekalkan bersama semua event/ID asalnya.
+ home.appendChild(toolbar);
+ const team=document.getElementById('ecTeamIntro');if(team){team.classList.remove('ec-legacy-home');team.hidden=false;cover.insertAdjacentElement('afterend',team);}
+ // Jika profil guru dimuatkan kemudian, skrip profil akan memasukkannya selepas #ec-home.
+
  const style=document.createElement('style');style.textContent='.ec-legacy-home{display:none!important}';document.head.appendChild(style);
  const student=$('student');if(student){let block=document.createElement('div');block.id='ec-student-overview';student.insertBefore(block,$('kqStudentBoard'));}
  const guru=$('teacher');if(guru){let block=document.createElement('div');block.id='ec-teacher-overview';guru.insertBefore(block,$('kqTeacherBoard'));}
@@ -132,8 +137,16 @@ function render(){
  }
  // Bila bab bertukar, tutup Krono dan pulangkan murid ke nota untuk bab semasa.
  if(!showSpecial && ['explore','museum'].includes(document.querySelector('.screen.active')?.id))navigate('ec-notes');
- $('ec-home').innerHTML=wrap('Selamat kembali','Pilih kelas dan teruskan pembelajaran.',
+ document.body.classList.toggle('ec-authenticated',Boolean(E.user));
+ $('ec-home').innerHTML=wrap('Selamat datang ke EduClass','Teroka ilmu, jawab kuiz dan pantau pencapaian anda.',
  `<div class="ec-overview"><div class="ec-stat"><strong>${E.subjects.filter(s=>!s.archived).length}</strong>Subjek</div><div class="ec-stat"><strong>${E.chapters.filter(c=>!c.archived).length}</strong>Bab</div><div class="ec-stat"><strong>${E.assignments.filter(a=>a.published).length}</strong>Latihan</div></div><div class="ec-card ec-start-card"><h2>Ruang pembelajaran</h2><p class="ec-muted">${teacher()?'Urus kandungan kelas.':'Baca nota, jawab kuiz dan semak penilaian.'}</p><button class="ec-btn" data-ec-action="go" data-to="${teacher()?'ec-courses':'ec-notes'}">${teacher()?'Subjek & Bab':'Buka Nota'} →</button></div>`);
+ // Pindahkan statistik dan tindakan keluar daripada hero: empat guru terus selepas ucapan.
+ let extras=$('ec-home-extras');
+ if(!extras){extras=document.createElement('div');extras.id='ec-home-extras';$('home').appendChild(extras);}
+ extras.replaceChildren();
+ for(const selector of ['.ec-overview','.ec-start-card']){
+   const node=$('ec-home').querySelector(selector);if(node)extras.appendChild(node);
+ }
  $('ec-courses').innerHTML=wrap('Subjek & Bab','',selectors()+renderCourses());
  $('ec-notes').innerHTML=wrap('Nota Pembelajaran','',selectors()+renderNotes());
  $('ec-assignments').innerHTML=wrap('Latihan','',selectors()+renderAssignments());
