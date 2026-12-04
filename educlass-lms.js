@@ -342,6 +342,20 @@ function currentChapter(){return S.chapters.find(c=>c.id===S.chapterId);}
 function section(){
  if(!$('nav')||!document.querySelector('.main'))return false;
  if(!$('ec-quizzes')){const n=document.createElement('button');n.type='button';n.className='nav';n.dataset.screen='ec-quizzes';n.textContent='🧠 Kuiz';const before=document.querySelector('#nav [data-screen="ec-assignments"]')||document.querySelector('#nav [data-screen="ec-submissions"]');if(before)before.before(n);else $('nav').append(n);const sec=document.createElement('section');sec.id='ec-quizzes';sec.className='screen';document.querySelector('.main').append(sec);}
+ // The original index.html binds navigation only to .nav items present at page load.
+ // The Quiz button is created later, so it needs its own navigation binding.
+ const quizNav=document.querySelector('#nav [data-screen="ec-quizzes"]');
+ if(quizNav&&!quizNav.dataset.eqNavBound){
+   quizNav.dataset.eqNavBound='1';
+   quizNav.addEventListener('click',()=>{
+     if(typeof navigate==='function')navigate('ec-quizzes');
+     else{
+       document.querySelectorAll('.screen').forEach(n=>n.classList.toggle('active',n.id==='ec-quizzes'));
+       document.querySelectorAll('#nav .nav').forEach(n=>n.classList.toggle('active',n===quizNav));
+     }
+     if(S.ready)render();
+   });
+ }
  if(!$('eq-message')){let info=document.createElement('div');info.id='eq-message';info.hidden=true;info.className='ec-info';$('ec-quizzes').before(info);}
  for(const [screen,id] of [['student','eq-student'],['teacher','eq-teacher']]){const sec=$(screen);if(sec&&!$(id)){const div=document.createElement('div');div.id=id;div.className='ec-card';sec.insertBefore(div,sec.querySelector('.ec-krono-details')||sec.firstChild);}}
  if(!$('eq-style')){const css=document.createElement('style');css.id='eq-style';css.textContent=`#nav [data-screen="explore"],#ec-krono-student-details,#ec-krono-teacher-details{display:none!important}#ec-quizzes .eq-box{padding:20px;margin:15px 0;border:1px solid #b99d75;border-radius:14px;background:#203449;color:#f9f3e5}#ec-quizzes .eq-box h2{margin:0 0 12px}#ec-quizzes .eq-select,#ec-quizzes .eq-input,#ec-quizzes .eq-area{width:100%;max-width:100%;padding:11px;border:1px solid #ab9b82;border-radius:8px;background:#fdfaf4;color:#182637;box-sizing:border-box}#ec-quizzes .eq-area{min-height:110px}#ec-quizzes .eq-line{display:flex;gap:12px;flex-wrap:wrap;align-items:end}#ec-quizzes .eq-line>label{flex:1;min-width:180px}#ec-quizzes label{display:block;margin:9px 0}#ec-quizzes button{cursor:pointer;margin:6px 8px 6px 0}#ec-quizzes .eq-btn{padding:10px 15px;background:#d8af64;color:#1c2935;border:0;border-radius:8px;font-weight:750}#ec-quizzes .eq-btn.secondary{background:#eff3f8}#ec-quizzes .eq-muted{opacity:.8;font-size:.93em}#ec-quizzes .eq-question{padding:14px;border:1px solid #8b9caa;border-radius:10px;margin:12px 0}#ec-quizzes .eq-option{display:block;padding:8px;margin:5px 0;cursor:pointer}#ec-quizzes .eq-option input{width:auto;margin-right:8px}#ec-quizzes table{width:100%;border-collapse:collapse}#ec-quizzes td,#ec-quizzes th,#eq-teacher td,#eq-teacher th{border-bottom:1px solid #607182;padding:8px;text-align:left}#eq-student,#eq-teacher{margin:15px 0}#ec-quizzes [hidden],#eq-student [hidden],#eq-teacher [hidden]{display:none!important}`;document.head.append(css);}
