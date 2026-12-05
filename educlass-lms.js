@@ -174,6 +174,24 @@ function renderCourses(){let html=`<div class="ec-card"><h2>📚 Mata pelajaran 
 }
 function renderNotes(){if(!E.chapterId)return empty('Pilih subjek dan bab.');let html='';
  const chapter=E.chapters.find(c=>c.id===E.chapterId),banner=bannerNote();
+if (chapter && /zaman prasejarah/i.test(chapter.title || '')) {
+  html += `
+    <div class="ec-card" style="padding:22px;margin:18px 0;text-align:center">
+      <h3>🌍 Ekspedisi Zaman Prasejarah</h3>
+      <p>Terokai Nota Brain-Based Learning Bab 3
+      melalui video, aktiviti dan cabaran interaktif.</p>
+      <a href="EduClass_ATLAS_3_2_VIDEO_OFFLINE.html"
+         class="ec-btn"
+         style="display:inline-block;padding:14px 22px;
+         background:#c99b58;color:#142536;
+         border-radius:12px;text-decoration:none;
+         font-weight:700">
+        🚀 Mulakan Ekspedisi
+      </a>
+    </div>
+  `;
+}
+
  html+=`<div class="ec-chapter-cover"><div class="ec-chapter-cover-image">${banner?`<img data-ec-chapter-banner="${esc(banner.file_path)}" alt="Gambar bagi ${esc(chapter?.title||'bab ini')}" loading="lazy">`:''}</div><div class="ec-chapter-cover-content"><span class="ec-cover-eyebrow">${esc(E.subjects.find(s=>s.id===E.subjectId)?.name||'NOTA')}</span><h2>${esc(chapter?.title||'Bab')}</h2></div></div>`;
  if(teacher())html+=`<form id="ec-chapter-banner-form" class="ec-card ec-banner-editor"><h3>Gambar bab</h3><p class="ec-muted">Muat naik JPG, PNG atau WebP. Gambar akan menjadi banner untuk semua murid.</p><label>Pilih gambar<input class="ec-input" id="ec-banner-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="ec-actions"><button type="submit" class="ec-btn">${banner?'Tukar gambar':'Tambah gambar bab'}</button>${banner?bindButton('Buang banner','delete-note',`data-id="${banner.id}"`):''}</div></form>`;
  const visible=E.notes.filter(n=>n.title!==BANNER_TITLE&&(teacher()||n.published));
