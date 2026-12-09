@@ -72,15 +72,18 @@ function newNav(){
  const style=document.createElement('style');style.textContent='.ec-legacy-home{display:none!important}';document.head.appendChild(style);
  const student=$('student');if(student){let block=document.createElement('div');block.id='ec-student-overview';student.insertBefore(block,$('kqStudentBoard'));}
  const guru=$('teacher');if(guru){let block=document.createElement('div');block.id='ec-teacher-overview';guru.insertBefore(block,$('kqTeacherBoard'));}
- // Hasil Krono ialah submodul pilihan, bukannya penilaian automatik untuk semua bab.
- for(const [sectionId, boardId, panelId, label] of [
-   ['student','kqStudentBoard','ec-krono-student-details','Lihat pencapaian Krono Quest'],
-   ['teacher','kqTeacherBoard','ec-krono-teacher-details','Buka laporan penilaian Krono Quest']
+ // Satu kad keputusan untuk kedua-dua jenis kuiz. Kekalkan nod laporan asal.
+ for(const [sectionId,boardId,cardId,panelId] of [
+   ['student','kqStudentBoard','eq-student','ec-krono-student-details'],
+   ['teacher','kqTeacherBoard','eq-teacher','ec-krono-teacher-details']
  ]){
    const board=$(boardId);if(!board)continue;
-   const panel=document.createElement('details');panel.id=panelId;panel.className='ec-krono-details';panel.hidden=true;
-   const summary=document.createElement('summary');summary.textContent='⏳ '+label+' · Zaman Prasejarah';
-   panel.append(summary);board.parentNode.insertBefore(panel,board);panel.appendChild(board);
+   const card=document.createElement('div');card.id=cardId;card.className='ec-card cq-unified';
+   card.innerHTML='<h2>🧠 Keputusan Kuiz</h2><div class="cq-quiz-picker" hidden><label>Pilih kuiz <select class="ec-select" data-eq-report-choice></select></label></div><div class="cq-native-results" hidden></div>';
+   const panel=document.createElement('div');panel.id=panelId;panel.className='cq-integrated-krono';panel.hidden=true;
+   board.parentNode.insertBefore(card,board);card.appendChild(panel);panel.appendChild(board);
+   card.querySelector('.cq-native-results').textContent='Memuatkan keputusan kuiz…';
+   card.querySelector('.cq-native-results').hidden=false;
  }
  const museum=$('museum');if(museum)museum.remove();
  // Kosmetik: sembunyikan arahan demo yang bukan lagi relevan untuk LMS sebenar.
@@ -131,11 +134,8 @@ function selectors(){return `<div class="ec-card ec-row"><label>Subjek<select cl
 function render(){
  const current=E.subjects.find(x=>x.id===E.subjectId),chapter=E.chapters.find(x=>x.id===E.chapterId);
  const showSpecial=isPrasejarahChapter();
- if(showSpecial&&teacher()&&typeof ecLoadTeacher==="function"&&$("ec-class-choice")?.value!==ecCurrentClass)ecLoadTeacher();
+ if(teacher()&&typeof ecLoadTeacher==="function"&&$("ec-class-choice")?.value!==ecCurrentClass)ecLoadTeacher();
  document.querySelectorAll('.nav[data-screen="explore"]').forEach(x=>x.style.display=showSpecial?'':'none');
- for(const id of ['ec-krono-student-details','ec-krono-teacher-details']){
-   const panel=$(id);if(panel){if(!showSpecial)panel.open=false;panel.hidden=!showSpecial;if(showSpecial&&!panel.dataset.kqOpened){panel.open=true;panel.dataset.kqOpened="1";}if(!showSpecial)delete panel.dataset.kqOpened;}
- }
  // Bila bab bertukar, tutup Krono dan pulangkan murid ke nota untuk bab semasa.
  if(!showSpecial && ['explore','museum'].includes(document.querySelector('.screen.active')?.id))navigate('ec-notes');
  document.body.classList.toggle('ec-authenticated',Boolean(E.user));
@@ -388,7 +388,7 @@ document.addEventListener('change',async e=>{
 /* EduClass Kuiz v1: modular, does not overwrite core LMS or teacher profiles.
    Native quizzes are scored by Supabase RPC. External quiz URLs are link-only unless integrated by their provider. */
 (()=>{'use strict';
-const S={db:null,user:null,teacher:false,classId:'',subjects:[],subjectId:'',chapters:[],chapterId:'',quizzes:[],attempts:[],roster:[],allQuizzes:[],allAttempts:[],busy:false,ready:false,selectedQuiz:null,questions:[],krono:null};
+const S={db:null,user:null,teacher:false,classId:'',subjects:[],subjectId:'',chapters:[],chapterId:'',quizzes:[],attempts:[],roster:[],allQuizzes:[],allAttempts:[],busy:false,ready:false,selectedQuiz:null,questions:[],krono:null,reportChapters:[],reportClassId:null,reportChoice:null};
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=x=>String(x??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -429,16 +429,32 @@ function quizList(){const list=S.quizzes.filter(q=>q.chapter_id===S.chapterId &&
 function editor(){return `<div class="eq-box"><h2>➕ Tambah Kuiz</h2><form id="eq-create"><label>Nama kuiz<input class="eq-input" name="title" required maxlength="150" placeholder="Contoh: Kuiz 2 – Zaman Air Batu"></label><label>Jenis kuiz<select id="eq-kind" name="kind" class="eq-select"><option value="native">Kuiz auto-semak COGNIBLOOM</option><option value="external">Pautan kuiz luar</option></select></label><div id="eq-native-field"><label>Soalan (satu baris satu soalan, pisahkan dengan simbol |)<textarea class="eq-area" name="questions" placeholder="Apakah zaman paling awal? | Paleolitik | Neolitik | Logam | Mesolitik | A"></textarea></label><p class="eq-muted">Format: Soalan | Pilihan A | Pilihan B | Pilihan C | Pilihan D | Jawapan betul (A/B/C/D). Guru boleh tampal banyak baris serentak.</p></div><div id="eq-external-field" hidden><label>Pautan kuiz<input class="eq-input" name="url" type="url" placeholder="https://..."></label><p class="eq-muted">Pautan luar boleh dibuka, tetapi markah auto hanya jika penyedia diintegrasikan. Untuk auto-semak terus, pilih Kuiz COGNIBLOOM.</p></div><button class="eq-btn" type="submit">Simpan Kuiz</button></form></div>`;}
 function render(){if(!S.ready||!$('ec-quizzes'))return;const c=currentChapter();let html=selectors();if(!c)html+='<div class="eq-box">Pilih subjek dan bab dahulu.</div>';else html+=quizList()+(S.teacher?editor():'');panel(html);renderDashboard();}
 function kronoSummary(rec){const vals=Object.values(rec||{});let completed=vals.filter(x=>x?.done).length;let mistake=vals.reduce((n,r)=>{const attempts=Array.isArray(r?.attempts)?r.attempts:null;return n+(attempts?attempts.filter(a=>a.correct===false).length:Math.max(0,Number(r?.tries||0)-(r?.done?1:0)));},0);let xp=vals.reduce((n,r)=>n+Number(r?.xp||0),0);return {completed,wrongQuestionCount:mistake,xp};}
-async function loadDashboard(){if(!S.ready||!S.classId)return;try{const allChapters=await query('ec_chapters');const validSubjects=new Set(S.subjects.map(s=>s.id));const chapters=allChapters.filter(c=>validSubjects.has(c.subject_id));const chapterIds=new Set(chapters.map(c=>c.id));S.allQuizzes=(await query('ec_quizzes')).filter(q=>chapterIds.has(q.chapter_id)&&q.published);S.allAttempts=await query('ec_quiz_attempts');if(S.teacher){const {data,error}=await S.db.rpc('ec_class_roster',{p_class_id:S.classId});if(error)throw error;S.roster=Array.isArray(data)?data:[];}
- renderDashboard();}catch(e){console.warn('EduClass Kuiz dashboard:',e);msg('Laporan kuiz: '+e.message,true);}}
-function renderDashboard(){if(!S.ready)return;const dest=$(S.teacher?'eq-teacher':'eq-student');if(!dest)return;let html='<h2>🧠 Keputusan Kuiz</h2>';
- if(S.teacher){const cMap=new Map(S.chapters.map(c=>[c.id,c]));html+=`<details><summary style="cursor:pointer;font-weight:700">Lihat markah murid mengikut kuiz (${S.allQuizzes.length} kuiz)</summary><div style="overflow:auto"><table><thead><tr><th>Kuiz</th><th>Murid</th><th>Markah</th><th>Betul</th><th>Salah</th></tr></thead><tbody>`;
- for(const q of S.allQuizzes){for(const p of S.roster){const a=S.allAttempts.find(x=>x.quiz_id===q.id&&x.student_id===p.id);html+=`<tr><td>${esc(q.title)} · ${esc(cMap.get(q.chapter_id)?.title||'Bab')}</td><td>${esc(p.name||'Murid')}</td><td>${a?esc(a.score)+'%':'Belum jawab'}</td><td>${a?esc(a.correct):'—'}</td><td>${a?esc(a.wrong):'—'}</td></tr>`;}}
-
- html+='</tbody></table></div><p style="font-size:.85em;opacity:.8">Rekod Krono Quest dipaparkan dalam panel khusus Bab 3 – Zaman Prasejarah.</p></details>';
- }else{const mine=S.allAttempts.filter(a=>a.student_id===S.user.id);html+=`<details><summary style="cursor:pointer;font-weight:700">Lihat markah setiap kuiz (${mine.length} telah dijawab)</summary><div style="overflow:auto"><table><thead><tr><th>Kuiz</th><th>Markah</th><th>Betul</th><th>Salah</th></tr></thead><tbody>`;for(const q of S.allQuizzes){const a=mine.find(x=>x.quiz_id===q.id);html+=`<tr><td>${esc(q.title)}</td><td>${a?esc(a.score)+'%':'Belum jawab'}</td><td>${a?esc(a.correct):'—'}</td><td>${a?esc(a.wrong):'—'}</td></tr>`;}html+='</tbody></table></div><p style="font-size:.85em;opacity:.8">Rekod Krono Quest dipaparkan dalam panel khusus Bab 3 – Zaman Prasejarah.</p></details>';}
- dest.innerHTML=html;}
-async function loadClass(){if(!S.db||!S.user)return;const id=$('ec-class-choice')?.value||S.classId;if(!id)return;S.classId=id;const subjects=await query('ec_subjects',[['class_id',id]]);S.subjects=subjects.filter(s=>S.teacher||!s.archived);if(!S.subjects.some(s=>s.id===S.subjectId))S.subjectId=S.subjects[0]?.id||'';await loadSubject();await loadDashboard();}
+async function loadDashboard(){if(!S.ready||!S.classId)return;try{const allChapters=await query('ec_chapters');const validSubjects=new Set(S.subjects.map(s=>s.id));const chapters=allChapters.filter(c=>validSubjects.has(c.subject_id));const chapterIds=new Set(chapters.map(c=>c.id));S.reportChapters=chapters;S.allQuizzes=(await query('ec_quizzes')).filter(q=>chapterIds.has(q.chapter_id)&&q.published);S.allAttempts=await query('ec_quiz_attempts');if(S.teacher){const {data,error}=await S.db.rpc('ec_class_roster',{p_class_id:S.classId});if(error)throw error;S.roster=Array.isArray(data)?data:[];}
+ S.reportClassId=S.classId;renderDashboard();}catch(e){console.warn('EduClass Kuiz dashboard:',e);msg('Laporan kuiz: '+e.message,true);}}
+function renderDashboard(){
+ if(!S.ready)return;
+ const dest=$(S.teacher?'eq-teacher':'eq-student');if(!dest)return;
+ const panel=$(S.teacher?'ec-krono-teacher-details':'ec-krono-student-details');
+ const picker=dest.querySelector('.cq-quiz-picker'),select=dest.querySelector('[data-eq-report-choice]'),native=dest.querySelector('.cq-native-results');
+ if(!panel||!picker||!select||!native)return;
+ if(S.reportClassId!==S.classId){picker.hidden=true;panel.hidden=true;native.hidden=false;native.textContent='Memuatkan keputusan kuiz…';return;}
+ const cMap=new Map(S.reportChapters.map(c=>[c.id,c]));
+ const hasKrono=S.reportChapters.some(c=>!c.archived&&isPra(c)&&!S.subjects.find(s=>s.id===c.subject_id)?.archived);
+ const choices=[...(hasKrono?[{id:'krono',label:'Kuiz 1 – Krono (Bab 3: Zaman Prasejarah)'}]:[]),...S.allQuizzes.map(q=>({id:'quiz:'+q.id,label:q.title+' · '+(cMap.get(q.chapter_id)?.title||'Bab')}))];
+ if(!choices.some(q=>q.id===S.reportChoice))S.reportChoice=choices[0]?.id||null;
+ select.innerHTML=choices.map(q=>`<option value="${esc(q.id)}">${esc(q.label)}</option>`).join('');select.value=S.reportChoice||'';picker.hidden=choices.length<2;
+ select.onchange=()=>{S.reportChoice=select.value;renderDashboard();};
+ panel.hidden=S.reportChoice!=='krono';native.hidden=S.reportChoice==='krono';
+ if(S.reportChoice==='krono')return;
+ const q=S.allQuizzes.find(q=>'quiz:'+q.id===S.reportChoice);
+ if(!q){native.textContent='Tiada kuiz diterbitkan untuk kelas ini.';return;}
+ const rows=(S.teacher?S.roster:[{id:S.user.id}]).map(p=>{
+   const a=S.allAttempts.find(x=>x.quiz_id===q.id&&x.student_id===p.id);
+   return `<tr><td>${esc(S.teacher?p.full_name||p.name||'Murid':q.title)}</td><td>${a?esc(a.score)+'%':'Belum jawab'}</td><td>${a?esc(a.correct):'—'}</td><td>${a?esc(a.wrong):'—'}</td></tr>`;
+ }).join('');
+ native.innerHTML=`<h3>${esc(q.title)}</h3><p>${esc(cMap.get(q.chapter_id)?.title||'Bab')}</p><div class="cq-scroll"><table class="cq-table"><thead><tr><th>${S.teacher?'Murid':'Kuiz'}</th><th>Markah</th><th>Betul</th><th>Salah</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Tiada murid dalam kelas.</td></tr>'}</tbody></table></div>`;
+}
+async function loadClass(){if(!S.db||!S.user)return;const id=$('ec-class-choice')?.value||S.classId;if(!id)return;if(S.classId!==id){S.reportChoice=null;S.reportClassId=null;}S.classId=id;const subjects=await query('ec_subjects',[['class_id',id]]);S.subjects=subjects.filter(s=>S.teacher||!s.archived);if(!S.subjects.some(s=>s.id===S.subjectId))S.subjectId=S.subjects[0]?.id||'';await loadSubject();await loadDashboard();}
 async function loadSubject(){S.chapters=S.subjectId?await query('ec_chapters',[['subject_id',S.subjectId]]):[];S.chapters=S.chapters.filter(c=>S.teacher||!c.archived).sort((a,b)=>(a.ordering||0)-(b.ordering||0));if(!S.chapters.some(c=>c.id===S.chapterId))S.chapterId=S.chapters[0]?.id||'';await loadChapter();}
 async function loadChapter(){S.quizzes=S.chapterId?await query('ec_quizzes',[['chapter_id',S.chapterId]]):[];S.attempts=await query('ec_quiz_attempts');render();}
 async function initialise(){if(S.busy||S.ready)return;const sb=typeof ecSB!=='undefined'?ecSB:null;if(!sb||!$('ec-class-choice'))return;S.busy=true;try{S.db=sb;const {data:{user},error}=await sb.auth.getUser();if(error||!user){S.busy=false;return;}S.user=user;const {data:profile,error:pErr}=await sb.from('profiles').select('role').eq('id',user.id).single();if(pErr)throw pErr;S.teacher=['teacher','admin'].includes(profile.role);if(!section()){S.busy=false;return;}S.ready=true;await loadClass();}catch(e){msg('Modul Kuiz: '+e.message,true);console.error(e);}finally{S.busy=false;}}
