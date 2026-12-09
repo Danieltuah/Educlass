@@ -32,6 +32,7 @@ const css=document.createElement('style');css.textContent=`
 #bblTeacherDialog .bbl-answer strong{display:block;color:#244653;margin-bottom:5px}
 #bblTeacherDialog .bbl-empty{padding:24px;text-align:center;color:#60736c;background:#f5f8f6;border:1px dashed #c8d8ce;border-radius:13px}
 @media(max-width:760px){#bblTeacherDialog .bbl-toolbar{grid-template-columns:1fr 1fr}#bblTeacherDialog .bbl-stats{grid-template-columns:1fr 1fr}#bblTeacherDialog .bb{padding:14px}}
+#bblTeacherDialog th{white-space:nowrap}#bblTeacherDialog table{table-layout:auto}#bblTeacherDialog td{line-height:1.55;word-break:normal;overflow-wrap:break-word}#bblTeacherDialog td:first-child{min-width:180px}#bblTeacherDialog td:nth-child(5){min-width:140px}#bblTeacherDialog tr:nth-child(even) td{background:#f6f9f8}#bblTeacherDialog .bbl-btn{white-space:nowrap}
 `;document.head.appendChild(css);
 let dbClient=null,rows=[],profiles=new Map(),selectedBab='',selectedTopic='',searchTerm='',profileWarning='';
 const $=id=>document.getElementById(id);
