@@ -1,4 +1,4 @@
-/* EDUCLASS | Log Keluar + Auto Log Out selepas 60 minit tidak aktif.
+/* COGNIBLOOM | Log Keluar + Auto Log Out selepas 60 minit tidak aktif.
    Perlindungan antaramuka frontend: bukan pengganti kepada polisi RLS backend. */
 (function () {
   'use strict';

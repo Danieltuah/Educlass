@@ -17,7 +17,7 @@ function section(){
  const home=$('home');if(!home)return null;
  root=document.createElement('section');root.id='ecTeamIntro';root.className='ec-team-intro';
  root.innerHTML=`<div class="ec-team-eyebrow">Kenali tenaga pengajar</div><h2>Hello, meet <em>your teachers.</em></h2>
- <p class="ec-team-lede">Empat pendidik di sebalik EduClass. Kenali pasukan yang menyediakan pengalaman pembelajaran anda.</p>
+ <p class="ec-team-lede">Empat pendidik di sebalik COGNIBLOOM. Kenali pasukan yang menyediakan pengalaman pembelajaran anda.</p>
  <div class="ec-teachers-grid" id="ecTeacherCards"></div><div class="ec-team-quote"><p>“Setiap murid mempunyai ruang untuk meneroka, mencuba dan berkembang.”</p><div class="ec-note">Kenali inspirasi dan pendekatan pengajaran pasukan kami.</div></div>
  <div class="ec-teacher-editor" id="ecShowcaseEditor" hidden>
  <h3>Kemaskini profil guru kelas</h3><p>Maklumat ini dipaparkan kepada murid kelas berkenaan. Gunakan foto yang telah mendapat persetujuan pemiliknya.</p>
@@ -29,7 +29,7 @@ function section(){
  <label for="ecShowcasePhilosophy">Falsafah atau mesej kepada murid</label><textarea id="ecShowcasePhilosophy" maxlength="1200" placeholder="Contoh: Saya percaya setiap murid mampu berkembang..."></textarea>
  <label for="ecShowcasePhoto">Gambar guru (JPG, PNG atau WebP; maksimum 3MB)</label><input id="ecShowcasePhoto" type="file" accept="image/jpeg,image/png,image/webp"><p style="font-size:12px">Kosongkan pilihan fail untuk mengekalkan gambar sedia ada.</p>
  <button type="submit" id="ecShowcaseSave">Simpan Profil</button><div class="ec-edit-status" id="ecShowcaseStatus" role="status" aria-live="polite"></div>
- </form></div><div class="ec-team-next"><span>EDUCLASS · TENAGA PENGAJAR</span><span>4 GURU / PENYEDIA</span></div>`;
+ </form></div><div class="ec-team-next"><span>COGNIBLOOM · TENAGA PENGAJAR</span><span>4 GURU / PENYEDIA</span></div>`;
  const cover=$('ec-home');if(cover)cover.insertAdjacentElement('afterend',root);else home.prepend(root);
  $('ecShowcaseSlot').addEventListener('change',fillForm);
  $('ecShowcaseForm').addEventListener('submit',save);
@@ -105,7 +105,7 @@ async function init(){
   initialized=true;
   // LMS mencipta #ec-class-choice dalam async init: jangan andaikan ia sudah wujud.
   await load();
- }catch(e){status('Tidak dapat memuat profil: '+e.message,true);console.error('EduClass profil guru:',e);initialized=false;}
+ }catch(e){status('Tidak dapat memuat profil: '+e.message,true);console.error('COGNIBLOOM profil guru:',e);initialized=false;}
  finally{initializing=false;}
 }
 function watchClass(){
